@@ -803,7 +803,7 @@ import folium
 import geopandas as gpd
 
 # 1. Cargar el shapefile reparado
-ruta_shp = "/home/benjamin/Documents/INE/urbanidad/limites_censales_INE/municipios_reparados_urbanidad.shp"
+ruta_shp = "figuras/municipios_modificados_urbanidad.shp"
 gdf = gpd.read_file(ruta_shp)
 
 # Asegurar códigos de 4 dígitos
