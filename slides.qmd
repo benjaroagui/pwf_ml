@@ -1,0 +1,932 @@
+---
+title: "Un estudio demográfico y socioeconómico de los municipios de Guatemala"
+subtitle: "¿Urbano y/o rural?"
+author:
+  name: Benjamín Rodríguez Aguilar
+  affiliation: Instituto Nacional de Estadística
+date: "ICTP-PWF Honduras · Machine Learning & Data Science · Noviembre 26 2026"
+lang: es
+format:
+  revealjs:
+    theme: [default, ./custom.scss]
+    slide-number: true
+    hash: true
+    transition: fade
+    controls: true
+    progress: true
+    center: false
+    margin: 0.08
+    incremental: false
+    code-copy: true
+    code-fold: show
+    footer: "INE Guatemala · ICTP-PWF Honduras 2026"
+jupyter: python3
+execute:
+  warning: false
+  echo: true
+---
+
+```{python}
+#| echo: false
+#| message: false
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import plotly.express as px
+import plotly.graph_objects as go
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+import os
+
+# Asegurarnos de tener la carpeta para las figuras
+if not os.path.exists("figuras"):
+    os.makedirs("figuras")
+
+# Leer datos consolidados del análisis
+variables = pd.read_csv("variables_municipios.csv", encoding="utf-8-sig")
+
+# Reconstruir PCA y clusters (rápido, para tenerlos listos)
+cols_pca = ["dens_pob","prop_agua","prop_luz","prop_Primario_Muni","prop_Secundario_Muni"]
+X = variables[cols_pca].copy()
+scaler = StandardScaler()
+X_std = scaler.fit_transform(X)
+pca = PCA(n_components=5)
+scores = pca.fit_transform(X_std)
+var_exp = pca.explained_variance_ratio_ * 100
+
+# Clusters k=2, 3, 4
+X_pca3 = scores[:, :3]
+clusters = {}
+for k in [2, 3, 4]:
+    km = KMeans(n_clusters=k, n_init=50, random_state=42)
+    clusters[k] = km.fit_predict(X_pca3)
+    
+variables["PC1"] = scores[:,0]
+variables["PC2"] = scores[:,1]
+variables["PC3"] = scores[:,2]
+```
+
+## {.title-slide}
+
+::: {.title}
+Cómo usar datos demográficos y socioeconómicos para medir la ruralidad y su desarrollo
+:::
+
+::: {.subtitle}
+PCA y k-medias
+:::
+
+
+# Acto 1 — El problema {background-color="#1B2A6B" .section-slide}
+
+## ¿Qué vamos a hacer?
+
+::: {.columns}
+::: {.column width="67%"}
+- ¿Qué es ruralidad?
+- ¿Qué es un **lugar poblado**? ¿Qué es un **municipio**?
+- ¿Qué datos utilizo?
+![](figuras/mapa_depto01_colores.png){width="30%"}
+- ¿Qué hago con esos datos?
+
+
+:::
+
+::: {.column width="33%"}
+![](figuras/mapa_pais_colores.png){width="100%"}
+:::
+:::
+::: {.callout-ine}
+**Variables** → **correlación** → **PCA** → **k-medias** → **clasificación**
+:::
+
+## Construcción histórica de lo urbano y lo rural
+
+::: {.timeline}
+::: {.timeline-item}
+::: {.anio}
+1871
+:::
+::: {.punto}
+:::
+::: {.evento}
+Reforma liberal
+¿Escuelas rurales?
+:::
+:::
+
+::: {.timeline-item}
+::: {.anio}
+1880
+:::
+::: {.punto}
+:::
+::: {.evento}
+Censo
+**Urbano: autoridad**
+:::
+:::
+
+::: {.timeline-item}
+::: {.anio}
+1938
+:::
+::: {.punto}
+:::
+::: {.evento}
+Acuerdo Gubernativo: ciudades, villas, pueblos, aldeas, **caseríos**
+:::
+:::
+
+::: {.timeline-item}
+::: {.anio}
+1950
+:::
+::: {.punto}
+:::
+::: {.evento}
+Primera definición por umbrales (2000 hab. o 1500 + agua)
+:::
+:::
+
+::: {.timeline-item}
+::: {.anio}
+1952
+:::
+::: {.punto}
+:::
+::: {.evento}
+**Decreto 900**: urbanización de caseríos
+:::
+:::
+
+::: {.timeline-item}
+::: {.anio}
+1996
+:::
+::: {.punto}
+:::
+::: {.evento}
+Acuerdos de Paz: desarrollo rural integral
+:::
+:::
+
+::: {.timeline-item}
+::: {.anio}
+2010
+:::
+::: {.punto}
+:::
+::: {.evento}
+Decreto 22-2010: se deroga 1938 sin nuevos criterios
+:::
+:::
+:::
+
+## ¿Qué nos dice la historia?
+
+- Lo rural se ha asociado al **trabajo de la tierra** y a los **recursos que lo hacen posible**
+- Lo rural se creó donde el Estado ha estado ausente
+- La guerra interna tuvo sus orígenes en la lucha por el uso de la tierra
+- Los acuerdos de paz describen el camino al desarrollo rural
+- En 2010 se derogó la única definición ofical de urbanidad/ruralidad
+
+::: {.callout-verde}
+**¿Cómo estudiamos el grado de ruralidad?**
+:::
+
+## Distribución de recursos 
+
+::: {.columns}
+::: {.column width="50%"}
+**Situado Constitucional**
+
+- 10% se distribuye en proporción directa al número de **aldeas y caseríos** de cada municipio
+- Código Municipal, Art. 119
+:::
+
+::: {.column width="50%"}
+**IVA-PAZ**
+
+- 3% de la recaudación del IVA
+- Mecanismo de distribución similar, ligado a las mismas categorías
+:::
+:::
+
+::: {.callout-ine}
+Las categorías administrativas que históricamente se han asociado con ruralidad determinan distribución recursos a población históricamente vulnerabilizada.
+:::
+
+## Pregunta de investigación
+
+::: {.callout-ine}
+¿Qué variables permiten construir un indicador que mida el **grado de urbanidad/ruralidad** ?
+:::
+
+- Variables disponibles y públicas (censo 2018)
+- Escala: 340 municipios de Guatemala
+- Método: PCA + k-medias
+- Contraste con proporción de población urbana reportada por el propio censo
+
+::: {.callout-verde}
+<div style="font-size: 0.8em;">
+**Área urbana**: ciudades, villas y pueblos (cabeceras departamentales y municipales), así como a aquellos otros lugares poblados que tienen la categoría de colonia o condominio y los mayores de 2000 habitantes, siempre que, en dichos lugares, el 51 \% o más de los hogares disponga de alumbrado con energía eléctrica y de agua por tubería (chorro) dentro de sus locales de habitación (viviendas). [Se incluyó] como área urbana todo el municipio de Guatemala
+</div>
+:::
+
+# Acto 2 — Las variables {background-color="#1B2A6B" .section-slide}
+
+## Variables candidatas
+
+| Variable | Descripción |
+| :--- | :--- |
+| **Densidad de población** | Población total / km² |
+| **Densidad de vivienda** | Número de viviendas / km² |
+| **% PEA en actividades primarias** | Extracción de recursos naturales |
+| **% PEA en actividades secundarias** | Producción industrial y manufacturera |
+| **% PEA en actividades terciarias** | Distribución, comercio, turismo, servicios |
+| **% hogares con electricidad** | Hogares con servicio de energía eléctrica |
+| **% hogares con agua entubada** | Hogares con agua potable por tubería |
+
+::: {.callout-ine}
+Datos del censo 2018 y describen las tres dimensiones del problema: **densidad, economía y servicios**.
+:::
+
+## ¿Qué son las actividades económicas?
+
+::: {.columns}
+::: {.column width="33%"}
+::: {.callout-verde}
+**Primarias** 🌱
+:::
+- Extracción directa de la naturaleza
+- Agricultura, ganadería, pesca, minería
+- *Típico de zonas rurales*
+:::
+
+::: {.column width="33%"}
+::: {.callout-ine}
+**Secundarias** 🏭
+:::
+- Transformación de materias primas
+- Manufactura, construcción, industria
+- *Típico de zonas periurbanas o industriales*
+:::
+
+::: {.column width="33%"}
+::: {.callout-azul}
+**Terciarias** 🏢
+:::
+- Servicios y comercio
+- Transporte, turismo, comercio, finanzas
+- *Típico de zonas urbanas*
+:::
+:::
+
+::: {.callout-morado}
+Datos estimados del Censo 2018.
+:::
+
+## Matriz de correlaciones
+
+::: {.columns}
+::: {.column width="55%"}
+
+```{python}
+#| echo: false
+#| fig-width: 8
+#| fig-height: 6
+
+# Orden explícito de las variables para la matriz
+orden_vars = [
+    "dens_pob", 
+    "dens_viv", 
+    "prop_agua", 
+    "prop_luz", 
+    "prop_Primario_Muni", 
+    "prop_Secundario_Muni", 
+    "prop_Terciario_Muni"
+]
+
+corr = variables[orden_vars].corr()
+plt.figure(figsize=(8,6))
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="RdBu_r", vmin=-1, vmax=1, square=True, cbar_kws={"shrink":0.8})
+plt.tight_layout()
+plt.savefig("figuras/heatmap_correlaciones.png", dpi=200)
+plt.show()
+```
+
+:::
+
+::: {.column width="45%"}
+<div style="font-size: 0.8em;">
+
+- Criterio: si |r| > 0.75, las variables son redundantes y conservamos una del par.
+- **Densidad población / vivienda**: r = 0.996
+- **PEA primaria / terciaria**: r = -0.892
+
+</div>
+:::
+:::
+
+## Selección de variables para el PCA
+
+::: {.columns}
+::: {.column width="60%"}
+
+- 1. **Densidad de población** (en lugar de densidad de vivienda)
+- 2. **% hogares con agua entubada**
+- 3. **% hogares con electricidad**
+- 4. **% PEA en actividades primarias** (en lugar de actividades terciarias)
+- 5. **% PEA en actividades secundarias**
+:::
+
+::: {.column width="40%"}
+::: {.callout-verde}
+
+- **Densidad de población**: es la métrica estándar de ocupación del territorio.
+- **PEA primaria**: conecta directamente con la definición histórica de lo rural (trabajo de la tierra).
+:::
+:::
+:::
+
+# Acto 3 — PCA y k-medias {background-color="#1B2A6B" .section-slide}
+
+## Estandarización
+
+::: {.columns}
+::: {.column width="55%"}
+Las densidades tienen colas largas (asimetría):
+
+```{python}
+#| echo: false
+
+resumen = variables[["dens_pob","dens_viv"]].agg(["mean", "median", "max"]).round(1)
+resumen.index = ["Media", "Mediana", "Máximo"]
+resumen.columns = ["Densidad de población", "Densidad de vivienda"]
+resumen
+```
+
+- La media es casi el doble de la mediana.
+- El máximo es de 5,942 hab/km².
+- Al no estandarizar el PCA es dominado por valores extremos.
+:::
+
+::: {.column width="45%"}
+::: {.callout-ine}
+**Estandarización z-score**
+
+$$
+z_{ij} = \frac{x_{ij} - \bar{x}_j}{s_j}
+$$
+
+Cada variable tendrá media 0 y desviación estándar 1.
+:::
+
+::: {.callout-verde}
+Al aplicar z-score, los valores extremos pierden su capacidad de dominar el análisis.
+:::
+:::
+:::
+
+## PCA — ¿cuánta varianza retenemos?
+
+::: {.columns}
+::: {.column width="60%"}
+
+```{python}
+#| echo: false
+#| fig-width: 9
+#| fig-height: 4
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+axes[0].bar(range(1, 6), var_exp, color="#F05A22")
+axes[0].set_xlabel("Componente principal")
+axes[0].set_ylabel("% varianza explicada")
+axes[0].set_title("Scree plot")
+
+axes[1].plot(range(1, 6), np.cumsum(var_exp), marker="o", color="#1B2A6B")
+axes[1].axhline(80, linestyle="--", color="gray", label="80%")
+axes[1].set_xlabel("Número de componentes")
+axes[1].set_ylabel("% varianza acumulada")
+axes[1].set_title("Varianza acumulada")
+axes[1].legend()
+
+plt.tight_layout()
+plt.savefig("figuras/scree_plot.png", dpi=200)
+plt.show()
+```
+:::
+
+::: {.column width="40%"}
+- **3 componentes** explican el **86.09%** de la varianza.
+- 2 componentes explican el 71.98%.
+
+::: {.callout-ine}
+**¿Umbral en 80%?**
+
+:::
+:::
+:::
+
+## ¿Qué hay dentro de las componentes?
+
+::: {.columns}
+::: {.column width="55%"}
+
+```{python}
+#| echo: false
+
+# Calcular las cargas
+cargas = pd.DataFrame(pca.components_[:3].T, index=cols_pca, columns=["PC1", "PC2", "PC3"])
+
+# Convertir a porcentaje de contribución
+contrib = (cargas**2) / (cargas**2).sum(axis=0) * 100
+
+# Renombrar filas para el slide
+contrib.index = [
+    "Densidad de población", 
+    "Hogares con agua", 
+    "Hogares con luz", 
+    "PEA Primaria", 
+    "PEA Secundaria"
+]
+
+# Mostrar tabla con un decimal y el símbolo de porcentaje
+contrib.round(1).astype(str) + " %"
+```
+![Matriz de correlaciones](figuras/heatmap_correlaciones.png){width="85%" fig-align="center"}
+:::
+
+::: {.column width="45%"}
+::: {.callout-amarillo}
+**Para discutir:** *¿Cómo interpretarían ustedes estas componentes con los datos que ven en la tabla y la matriz?*
+:::
+
+::: {.fragment .fade-in}
+- **PC1 (56.6%)** separa la economía primaria de la secundaria, servicios y densidad.
+- **PC2 (15.3%)** mide la densidad de ocupación del territorio y su acceso a servicios.
+- **PC3 (14.1%)** captura la especialización secundaria (manufactura).
+:::
+:::
+:::
+
+## K-medias — ¿cuántos grupos?
+
+::: {.columns}
+::: {.column width="60%"}
+
+```{python}
+#| echo: false
+#| fig-width: 9
+#| fig-height: 4
+
+ks = range(2, 9)
+inercias, siluetas = [], []
+for k in ks:
+    km = KMeans(n_clusters=k, n_init=20, random_state=42).fit(X_pca3)
+    inercias.append(km.inertia_)
+    siluetas.append(silhouette_score(X_pca3, km.labels_))
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+axes[0].plot(list(ks), inercias, marker="o", color="#1B2A6B")
+axes[0].set_title("Método del codo")
+axes[0].set_xlabel("k (número de grupos)")
+axes[0].set_ylabel("Inercia")
+
+axes[1].plot(list(ks), siluetas, marker="o", color="#F05A22")
+axes[1].set_title("Coeficiente de silueta")
+axes[1].set_xlabel("k (número de grupos)")
+axes[1].set_ylabel("Silueta")
+
+plt.tight_layout()
+plt.savefig("figuras/codo_silueta.png", dpi=200)
+plt.show()
+```
+:::
+
+::: {.column width="40%"}
+- **Codo:** la inercia se aplana entre **k=4** y **k=3**.
+- **Silueta:** máxima en k=3 (0.377), pero **k=4 es casi idéntica** (0.375).
+
+::: {.callout-ine}
+**¿k=4 o k=3?**
+
+:::
+:::
+:::
+
+## Espacio PCA interactivo
+```{python}
+#| echo: false
+#| output: asis
+
+fig = go.Figure()
+
+# Añadimos un morado para el cluster metropolitano (índice 3)
+colores = {0: "#3A9E3F", 1: "#F05A22", 2: "#1B2A6B", 3: "#9B59B6"} 
+
+for c in range(4):
+    mask = clusters[4] == c
+    fig.add_trace(go.Scatter(
+        x=variables.loc[mask, "PC1"], y=variables.loc[mask, "PC2"],
+        mode="markers", name=f"Grupo {c+1} (k=4)",
+        marker=dict(size=7, color=colores[c], opacity=0.8),
+        text=variables.loc[mask, "municipio"],
+        hovertemplate="<b>%{text}</b><br>PC1: %{x:.2f}<br>PC2: %{y:.2f}<extra></extra>",
+        visible=True
+    ))
+
+for c in range(2):
+    mask = clusters[2] == c
+    fig.add_trace(go.Scatter(
+        x=variables.loc[mask, "PC1"], y=variables.loc[mask, "PC2"],
+        mode="markers", name=f"Grupo {c+1} (k=2)",
+        marker=dict(size=7, color=colores[c], opacity=0.8, symbol="diamond"),
+        text=variables.loc[mask, "municipio"],
+        hovertemplate="<b>%{text}</b><br>PC1: %{x:.2f}<br>PC2: %{y:.2f}<extra></extra>",
+        visible=False
+    ))
+
+for c in range(3):
+    mask = clusters[3] == c
+    fig.add_trace(go.Scatter(
+        x=variables.loc[mask, "PC1"], y=variables.loc[mask, "PC2"],
+        mode="markers", name=f"Grupo {c+1} (k=3)",
+        marker=dict(size=7, color=colores[c], opacity=0.8, symbol="circle-open"),
+        text=variables.loc[mask, "municipio"],
+        hovertemplate="<b>%{text}</b><br>PC1: %{x:.2f}<br>PC2: %{y:.2f}<extra></extra>",
+        visible=False
+    ))
+
+num_trazas_k4, num_trazas_k2, num_trazas_k3 = 4, 2, 3
+btn_k4 = dict(label="k=4", method="update",
+              args=[{"visible": [True]*num_trazas_k4 + [False]*num_trazas_k2 + [False]*num_trazas_k3}])
+btn_k2 = dict(label="k=2", method="update",
+              args=[{"visible": [False]*num_trazas_k4 + [True]*num_trazas_k2 + [False]*num_trazas_k3}])
+btn_k3 = dict(label="k=3", method="update",
+              args=[{"visible": [False]*num_trazas_k4 + [False]*num_trazas_k2 + [True]*num_trazas_k3}])
+
+# Redujimos el height a 500, ajustamos márgenes y ocultamos la leyenda
+fig.update_layout(
+    updatemenus=[dict(type="buttons", direction="right", x=0.0, y=1.12, xanchor="left", buttons=[btn_k4, btn_k2, btn_k3])],
+    xaxis_title="PC1 (56.6%)", yaxis_title="PC2 (15.3%)",
+    height=500, margin=dict(l=20, r=20, t=60, b=20),
+    showlegend=False
+)
+fig.write_html("figuras/scatter_2d.html")
+```
+<iframe src="figuras/scatter_2d.html" width="100%" height="500px" style="border: none;"></iframe>
+
+## Espacio PCA 3D
+```{python}
+#| echo: false
+#| output: asis
+
+fig3d = go.Figure()
+for c in range(4):
+    mask = clusters[4] == c
+    fig3d.add_trace(go.Scatter3d(
+        x=variables.loc[mask, "PC1"], y=variables.loc[mask, "PC2"], z=variables.loc[mask, "PC3"],
+        mode="markers", name=f"Grupo {c+1}",
+        marker=dict(size=4, color=colores[c]),
+        text=variables.loc[mask, "municipio"],
+        hovertemplate="<b>%{text}</b><br>PC1: %{x:.2f}<br>PC2: %{y:.2f}<br>PC3: %{z:.2f}<extra></extra>"
+    ))
+fig3d.update_layout(
+    scene=dict(xaxis_title="PC1 (56.6%)", yaxis_title="PC2 (15.3%)", zaxis_title="PC3 (14.1%)"),
+    height=500, margin=dict(l=0, r=0, t=0, b=0),
+    showlegend=False
+)
+fig3d.write_html("figuras/scatter_3d.html")
+```
+<iframe src="figuras/scatter_3d.html" width="100%" height="500px" style="border: none;"></iframe>
+
+## Perfiles de los grupos
+
+::: {.columns}
+::: {.column width="65%"}
+
+```{python}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 5
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Preparar datos
+df_perfiles = variables.copy()
+df_perfiles["cluster_k4"] = clusters[4]
+perfiles = df_perfiles.groupby("cluster_k4")[["dens_pob", "prop_agua", "prop_luz", "prop_Primario_Muni", "prop_Secundario_Muni"]].mean()
+
+# Definir variables para las barras
+variables_barra = ["prop_agua", "prop_luz", "prop_Primario_Muni", "prop_Secundario_Muni"]
+etiquetas_barra = ["Agua (%)", "Luz (%)", "PEA Primaria (%)", "PEA Secundaria (%)"]
+colores_barra = ["#1B2A6B", "#3A9E3F", "#F05A22", "#E74C3C"] # Azul, Verde, Naranja, Rojo
+
+# Posiciones de los grupos en el eje X
+grupos = [0, 1, 2, 3]
+etiquetas_grupos = ["Grupo 1", "Grupo 2", "Grupo 3", "Grupo 4"]
+ancho_barra = 0.15
+
+fig, ax1 = plt.subplots(figsize=(10, 5))
+
+# Dibujar las barras agrupadas (eje Y izquierdo)
+for i, var in enumerate(variables_barra):
+    # Desplazamos cada barra dentro del grupo
+    posiciones = [x + (i - 1.5) * ancho_barra for x in grupos]
+    ax1.bar(posiciones, perfiles[var] * 100, width=ancho_barra, label=etiquetas_barra[i], color=colores_barra[i])
+
+ax1.set_ylabel("Porcentaje (%)")
+ax1.set_ylim(0, 100)
+ax1.set_xticks(grupos)
+ax1.set_xticklabels(etiquetas_grupos)
+
+# Crear el segundo eje Y para la densidad
+ax2 = ax1.twinx()
+
+# Dibujar la línea de densidad (eje Y derecho, escala logarítmica)
+ax2.plot(grupos, perfiles["dens_pob"], color="black", marker="o", linestyle="--", linewidth=2, label="Densidad (hab/km²)")
+ax2.set_ylabel("Densidad (hab/km²)")
+ax2.set_yscale("log")
+
+# Combinar las leyendas de ambos ejes
+lines_1, labels_1 = ax1.get_legend_handles_labels()
+lines_2, labels_2 = ax2.get_legend_handles_labels()
+ax1.legend(lines_1 + lines_2, labels_1 + labels_2, 
+           loc='upper center', bbox_to_anchor=(0.5, -0.12), ncol=5, frameon=False)
+
+# Título y ajustes finales
+plt.title("Perfil de los grupos (k=4)", fontsize=14, pad=10)
+plt.tight_layout()
+plt.savefig("figuras/perfiles_grupos.png", dpi=200, bbox_inches='tight')
+plt.show()
+```
+
+
+:::
+
+::: {.column width="35%"}
+<div style="font-size: 0.75em;">
+
+::: {.callout-amarillo}
+**Para discutir:** *Con estos perfiles a la vista, ¿se animan a ponerles nombre a los grupos?*
+:::
+
+::: {.fragment .fade-in}
+**¿Qué observamos?**
+
+- El **Grupo 1** tiene la densidad más alta y casi todos los servicios.
+- El **Grupo 4** tiene la mayor proporción de actividades primarias y baja cobertura de servicios.
+- Los **Grupos 2 y 3** se ubican en puntos intermedios del gradiente.
+:::
+
+</div>
+:::
+:::
+
+# Acto 4 — Comparación con urbanidad según el censo {background-color="#1B2A6B" .section-slide}
+
+## Proporción de población urbana oficial por grupo
+
+::: {.columns}
+::: {.column width="45%"}
+```{python}
+#| echo: false
+#| message: false
+
+# Leer datos crudos solo para pob_urb y pob_rur
+raw = pd.read_excel("proporciones_por_municipio.xlsx", sheet_name=0)
+raw["pob_total"] = raw["pob_urb"] + raw["pob_rur"]
+raw["prop_urb_oficial"] = raw["pob_urb"] / raw["pob_total"]
+
+# Unir con los grupos (por código de municipio)
+df_val = variables.copy()
+df_val["cluster_k4"] = clusters[4]
+df_val = df_val.merge(raw[["codigo", "prop_urb_oficial"]], on="codigo", how="left")
+
+# Calcular la media por grupo
+resumen = df_val.groupby("cluster_k4")["prop_urb_oficial"].mean().round(3) * 100
+# Convertir a DataFrame con nombres legibles
+tabla_resumen = resumen.reset_index()
+tabla_resumen.columns = ["Grupo", "Proporción urbana oficial (%)"]
+tabla_resumen["Grupo"] = "Grupo " + (tabla_resumen["Grupo"] + 1).astype(str)
+tabla_resumen
+```
+:::
+
+::: {.column width="55%"}
+
+```{python}
+#| echo: false
+#| message: false
+
+# Encontrar el cluster de "En transición" buscando el que tenga una proporción
+# urbana más cercana al 40% (el valor intermedio entre 19.9 y 98.3)
+valor_transicion = 39.6 
+cluster_transicion = (resumen - valor_transicion).abs().idxmin()
+
+# Filtrar los municipios de ese cluster
+df_transicion = df_val[df_val["cluster_k4"] == cluster_transicion]
+
+# Obtener la información de k=2 para esos municipios
+df_val_k2 = variables.copy()
+df_val_k2["cluster_k2"] = clusters[2]
+
+# Extraer los valores de k=2 para los municipios en transición
+sub_k2 = df_val_k2.loc[df_transicion.index, "cluster_k2"]
+
+# Crear los conteos (0 = Urbano, 1 = Rural)
+conteo_urbano = (sub_k2 == 0).sum()
+conteo_rural = (sub_k2 == 1).sum()
+total = conteo_urbano + conteo_rural
+
+# Crear tabla final
+tabla_desglose = pd.DataFrame({
+    "Grupo en k=2": ["Rural", "Urbano"],
+    "Municipios": [conteo_rural, conteo_urbano],
+    "(%)": [round(conteo_rural/total*100, 1), round(conteo_urbano/total*100, 1)]
+})
+
+tabla_desglose
+```
+
+:::
+:::
+
+
+
+::: {.columns}
+::: {.column width="20%"}
+::: {.callout-verde}
+**Grupo 1**
+Rural
+:::
+:::
+
+::: {.column width="22%"}
+::: {.callout-ine}
+**Grupo 2**  
+En transición
+:::
+:::
+
+::: {.column width="32%"}
+::: {.callout-azul}
+**Grupo 3**
+Predominantemente urbano
+:::
+:::
+
+::: {.column width="26%"}
+::: {.callout-morado}
+**Grupo 4**
+Urbano metropolitano
+:::
+:::
+:::
+
+
+## Mapa de Guatemala por grado de urbanidad
+
+```{python}
+#| echo: false
+#| message: false
+#| output: asis
+
+import folium
+import geopandas as gpd
+
+# 1. Cargar el shapefile reparado
+ruta_shp = "/home/benjamin/Documents/INE/urbanidad/limites_censales_INE/municipios_reparados_urbanidad.shp"
+gdf = gpd.read_file(ruta_shp)
+
+# Asegurar códigos de 4 dígitos
+gdf["codigo"] = gdf["codigo"].astype(str).str.zfill(4)
+
+# ¡IMPORTANTE! Reproyectar a WGS84 (latitud/longitud), que es lo que usa Folium
+if gdf.crs != "EPSG:4326":
+    gdf = gdf.to_crs(epsg=4326)
+
+# Eliminar columnas de nombre del shapefile para evitar duplicados
+gdf = gdf[["codigo", "geometry"]]
+
+# 2. Preparar datos de clusters
+df_mapa = variables.copy()
+df_mapa["codigo"] = df_mapa["codigo"].astype(str).str.zfill(4)
+df_mapa["cluster_k4"] = clusters[4]
+
+# Asignar nombres a los clusters
+nombres_grupos = {
+    resumen.index[0]: "Rural",
+    resumen.index[1]: "En transición",
+    resumen.index[2]: "Predominantemente urbano",
+    resumen.index[3]: "Urbano metropolitano"
+}
+df_mapa["nombre_grupo"] = df_mapa["cluster_k4"].map(nombres_grupos)
+
+# 3. Merge
+gdf_mapa = gdf.merge(df_mapa[["codigo", "nombre_grupo", "municipio"]], on="codigo", how="left")
+
+# 4. Crear mapa
+import xyzservices.providers as xyz
+m = folium.Map(
+    location=[15.5, -90.3], 
+    zoom_start=7, 
+    tiles=xyz.Esri.WorldGrayCanvas.build_url(), 
+    attr=xyz.Esri.WorldGrayCanvas.html_attribution
+)
+
+colores_mapa = {
+    "Rural": "#3A9E3F",
+    "En transición": "#F05A22",
+    "Predominantemente urbano": "#1B2A6B",
+    "Urbano metropolitano": "#9B59B6",
+    "Sin datos": "#cccccc"
+}
+
+# 5. Preparar los datos para el GeoJson (usando el GeoDataFrame completo)
+gdf_mapa["color"] = gdf_mapa["nombre_grupo"].map(colores_mapa).fillna("#cccccc")
+gdf_mapa["tooltip"] = gdf_mapa["municipio"] + " - " + gdf_mapa["nombre_grupo"].fillna("Sin datos")
+
+# 6. Añadir al mapa usando el GeoDataFrame completo
+folium.GeoJson(
+    gdf_mapa,
+    style_function=lambda feature: {
+        "fillColor": feature["properties"]["color"],
+        "color": "white",
+        "weight": 0.5,
+        "fillOpacity": 0.7
+    },
+    tooltip=folium.GeoJsonTooltip(fields=["tooltip"], aliases=[""])
+).add_to(m)
+
+# 7. Leyenda
+leyenda_html = """
+<div style="position: fixed; bottom: 50px; left: 50px; width: 180px; 
+     background-color: white; border:2px solid grey; z-index:9999; font-size:14px;
+     padding: 10px; border-radius: 5px;">
+<b>Grado de urbanidad</b><br>
+<i style="background:#3A9E3F;width:12px;height:12px;display:inline-block;"></i> Rural<br>
+<i style="background:#F05A22;width:12px;height:12px;display:inline-block;"></i> En transición<br>
+<i style="background:#1B2A6B;width:12px;height:12px;display:inline-block;"></i> P. urbano<br>
+<i style="background:#9B59B6;width:12px;height:12px;display:inline-block;"></i> Urbano metropolitano
+</div>
+"""
+m.get_root().html.add_child(folium.Element(leyenda_html))
+
+# 8. Guardar
+m.save("figuras/mapa_guatemala.html")
+```
+<iframe src="figuras/mapa_guatemala.html" width="100%" height="550px" style="border: none;"></iframe>
+<p style="font-size: 0.4em; color: gray; text-align: right; margin-top: 5px; line-height: 1.2;">
+Nota: Este mapa es una representación con fines estadísticos basada en los límites censales del Censo 2018 del INE. No constituye un mapa oficial de límites político-administrativos.
+</p>
+
+
+# Acto 5 — Cierre {background-color="#1B2A6B" .section-slide}
+
+## Recopilación
+
+- Un problema identificado
+- Análisis histórico
+
+- Un flujo para construir un indicador empírico:
+  - Selección de variables por correlación
+  - PCA para reducir dimensión
+  - K-medias para agrupar
+  - Clasificación basada en datos
+
+::: {.callout-verde}
+¿Podemos hacer un estudio Centroamericano?
+:::
+
+## Ahora les toca a ustedes
+
+::: {.columns}
+::: {.column width="60%"}
+En los próximos minutos van a abrir el cuaderno de Google Colab y van a tomar las decisiones:
+
+1. **Variables**: ¿qué pasa si cambiamos el umbral de correlación?
+2. **PCA**: ¿cuántas componentes retenemos si exigimos 90% en lugar de 80%?
+3. **K-medias**: ¿qué pasa si forzamos 3, 5 o 6 grupos?
+4. **Comparación**: ¿cómo cambian los perfiles al usar otras variables?
+
+:::
+
+::: {.column width="40%"}
+::: {.callout-ine}
+**Enlace al Colab:**
+
+[Abrir el cuaderno](https://colab.research.google.com/drive/1jfP1LbwRMt7ddaAhOzZpIydTJHwYPmgW?usp=sharing)
+
+benjaroagui@gmail.com
+
+:::
+:::
+:::

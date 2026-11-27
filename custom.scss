@@ -1,0 +1,259 @@
+/*-- scss:defaults --*/
+
+// Paleta aproximada del INE
+$ine-verde:      #3A9E3F;
+$ine-azul:       #1B2A6B;
+$ine-naranja:    #F05A22;
+$ine-coral:      #E74C3C;
+$ine-amarillo:   #F7C948;
+$ine-crema:      #FAF8F5;
+$ine-gris:       #6B7280;
+$ine-morado:     #6C5CE7;
+
+// Colores base de Reveal
+$body-bg:        $ine-crema;
+$body-color:     $ine-azul;
+$link-color:     $ine-naranja;
+
+$presentation-font-size-root: 28px;
+$presentation-heading-font: "Inter", "Helvetica Neue", Arial, sans-serif;
+$presentation-heading-color: $ine-azul;
+$presentation-heading-font-weight: 700;
+$presentation-heading-letter-spacing: -0.01em;
+
+$code-block-bg: #1e1e2e;
+$code-color: #f8f8f2;
+
+/*-- scss:rules --*/
+
+.reveal {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  background-color: $ine-crema;
+}
+
+.reveal h1, .reveal h2, .reveal h3 {
+  color: $ine-azul;
+  font-weight: 700;
+}
+
+.reveal h2 {
+  font-size: 1.5em;
+  border-bottom: 4px solid $ine-naranja;
+  padding-bottom: 0.15em;
+  margin-bottom: 0.6em;
+}
+
+.reveal h3 {
+  color: $ine-naranja;
+  font-size: 1.1em;
+  margin-top: 0.4em;
+}
+
+.reveal .slide-number {
+  color: $ine-gris;
+  font-size: 0.55em;
+}
+
+.reveal .footer {
+  color: $ine-gris;
+  font-size: 0.5em;
+}
+
+.reveal a {
+  color: $ine-naranja;
+  text-decoration: none;
+  border-bottom: 1px dashed $ine-naranja;
+}
+
+.reveal a:hover {
+  color: $ine-coral;
+}
+
+.reveal ul, .reveal ol {
+  margin-left: 1.2em;
+}
+
+.reveal li {
+  margin-bottom: 0.25em;
+  line-height: 1.35;
+}
+
+.reveal .fragment {
+  margin-top: 0.3em;
+}
+
+// Portada
+.title-slide {
+  background: linear-gradient(135deg, $ine-verde 0%, darken($ine-verde, 12%) 100%);
+  color: white;
+}
+
+.title-slide h1, .title-slide .title {
+  color: white;
+  font-size: 1.8em;
+  line-height: 1.15;
+}
+
+.title-slide .subtitle {
+  color: rgba(255,255,255,0.9);
+  font-size: 0.9em;
+}
+
+.title-slide .author, .title-slide .date {
+  color: rgba(255,255,255,0.85);
+  font-size: 0.65em;
+}
+
+// Slide separador de acto
+.section-slide h2 {
+  border-bottom: none;
+  color: white;
+  font-size: 2em;
+}
+
+.section-slide {
+  background: $ine-azul;
+}
+
+.section-slide p {
+  color: rgba(255,255,255,0.85);
+}
+
+// Cajas de énfasis
+.callout-ine {
+  background: rgba($ine-naranja, 0.10);
+  border-left: 6px solid $ine-naranja;
+  padding: 0.6em 1em;
+  border-radius: 4px;
+  margin: 0.6em 0;
+}
+
+.callout-verde {
+  background: rgba($ine-verde, 0.10);
+  border-left: 6px solid $ine-verde;
+  padding: 0.6em 1em;
+  border-radius: 4px;
+  margin: 0.6em 0;
+}
+
+.callout-azul {
+  background: rgba($ine-azul, 0.10);
+  border-left: 6px solid $ine-azul;
+  padding: 0.6em 1em;
+  border-radius: 4px;
+  margin: 0.6em 0;
+}
+
+.callout-amarillo {
+  background: rgba($ine-amarillo, 0.10);
+  border-left: 6px solid $ine-amarillo;
+  padding: 0.6em 1em;
+  border-radius: 4px;
+  margin: 0.6em 0;
+}
+
+.callout-morado {
+  background: rgba($ine-morado, 0.10);
+  border-left: 6px solid $ine-morado;
+  padding: 0.6em 1em;
+  border-radius: 4px;
+  margin: 0.6em 0;
+}
+
+// Tablas limpias
+.reveal table {
+  font-size: 0.72em;
+  border-collapse: collapse;
+}
+
+.reveal table th {
+  background: $ine-azul;
+  color: white;
+  padding: 0.4em 0.7em;
+  font-weight: 600;
+}
+
+.reveal table td {
+  padding: 0.35em 0.7em;
+  border-bottom: 1px solid rgba($ine-azul, 0.12);
+}
+
+.reveal table tr:nth-child(even) td {
+  background: rgba($ine-azul, 0.03);
+}
+
+// Columnas
+.columns {
+  display: flex;
+  gap: 1.5em;
+  align-items: flex-start;
+}
+
+.column {
+  flex: 1;
+}
+
+// Imágenes
+.reveal img {
+  border-radius: 6px;
+}
+
+.centrada {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+// Timeline simple con CSS (para el Acto 1)
+.timeline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 2em;
+  position: relative;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: $ine-naranja;
+  z-index: 0;
+}
+
+.timeline-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.timeline-item .anio {
+  font-weight: 700;
+  color: $ine-azul;
+  font-size: 0.85em;
+  margin-bottom: 1.6em;
+}
+
+.timeline-item .punto {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: $ine-naranja;
+  border: 3px solid $ine-crema;
+  box-shadow: 0 0 0 2px $ine-naranja;
+  margin-bottom: 0.8em;
+}
+
+.timeline-item .evento {
+  font-size: 0.65em;
+  color: $ine-gris;
+  text-align: center;
+  max-width: 110px;
+  line-height: 1.25;
+}
